@@ -25,8 +25,8 @@ function html(strings, ...values) {
  * @param  {...any} values - Values to interpolate into the template
  * @returns {HTMLElement} The generated HTMLElement
  * @example
- * const element = emmet`div#myId.myClass[title="My Title"]{Hello World}`;
- * document.body.appendChild(element);
+ * const $element = emmet`div#myId.myClass[title="My Title"]{Hello World}`;
+ * document.body.appendChild($element);
  */
 function emmet(strings, ...values) {
 	const raw_string = raw(strings, ...values);
@@ -35,23 +35,23 @@ function emmet(strings, ...values) {
 	if (!match) throw new Error(`Invalid emmet string: ${raw_string}`);
 
 	const [, tag = 'div', id, classList, attrString, content] = match;
-	const element = document.createElement(tag);
+	const $element = document.createElement(tag);
 
-	if (id) element.id = id;
-	if (classList) element.className = classList.replace(/\./g, ' ');
+	if (id) $element.id = id;
+	if (classList) $element.className = classList.replace(/\./g, ' ');
 
 	if (attrString) {
 		const attrRegex = /([a-zA-Z0-9\-_]+)(?:="([^"]*)")?/g;
 		let attrMatch;
 		while ((attrMatch = attrRegex.exec(attrString)) !== null) {
 			const [, attrName, attrValue] = attrMatch;
-			element.setAttribute(attrName, attrValue || '');
+			$element.setAttribute(attrName, attrValue || '');
 		}
 	}
 
-	if (content) element.textContent = content;
+	if (content) $element.textContent = content;
 
-	return element;
+	return $element;
 }
 
 /**
@@ -148,9 +148,9 @@ Object.defineProperty(HTMLElement.prototype, '$$', {
 Object.defineProperty(HTMLElement.prototype, 'emmet', {
 	get() {
 		return (strings, ...values) => {
-			const element = emmet(strings, ...values);
-			this.appendChild(element);
-			return element;
+			const $element = emmet(strings, ...values);
+			this.appendChild($element);
+			return $element;
 		};
 	}
 });
@@ -164,14 +164,14 @@ Object.defineProperty(HTMLElement.prototype, 'emmet', {
  * @param {...any} values - Values to interpolate into the template
  * @returns {HTMLElement} The created and prepended child element
  * @example
- * const header = container.premmet`h1#title{Welcome}`;
+ * const $header = $container.premmet`h1#title{Welcome}`;
  */
 Object.defineProperty(HTMLElement.prototype, 'premmet', {
 	get() {
 		return (strings, ...values) => {
-			const element = emmet(strings, ...values);
-			this.prepend(element);
-			return element;
+			const $element = emmet(strings, ...values);
+			this.prepend($element);
+			return $element;
 		};
 	}
 });
@@ -243,9 +243,9 @@ class CustomComponent extends HTMLElement {
 	setState(state_name, default_value, onChange = null) {
 		// If onchange is an element, bind to its textContent
 		if (onChange instanceof HTMLElement) {
-			const element = onChange;
+			const $element = onChange;
 			onChange = value => {
-				element.textContent = value;
+				$element.textContent = value;
 			};
 		}
 
