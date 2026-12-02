@@ -135,6 +135,48 @@ Object.defineProperty(HTMLElement.prototype, '$$', {
 });
 
 /**
+ * Extends HTMLElement prototype with emmet property to create and append a child element.
+ * Supports both function call syntax element.emmet('selector') and template tag syntax element.emmet`selector`.
+ * @memberof HTMLElement.prototype
+ * @type {function}
+ * @param {TemplateStringsArray|string} strings - Template strings array or emmet selector string
+ * @param {...any} values - Values to interpolate into the template
+ * @returns {HTMLElement} The created and appended child element
+ * @example
+ * const toggle = button.emmet`button.toggle{Click me}`;
+ */
+Object.defineProperty(HTMLElement.prototype, 'emmet', {
+	get() {
+		return (strings, ...values) => {
+			const element = emmet(strings, ...values);
+			this.appendChild(element);
+			return element;
+		};
+	}
+});
+
+/**
+ * Extends HTMLElement prototype with premmet property to create and prepend a child element as first child.
+ * Supports both function call syntax element.premmet('selector') and template tag syntax element.premmet`selector`.
+ * @memberof HTMLElement.prototype
+ * @type {function}
+ * @param {TemplateStringsArray|string} strings - Template strings array or emmet selector string
+ * @param {...any} values - Values to interpolate into the template
+ * @returns {HTMLElement} The created and prepended child element
+ * @example
+ * const header = container.premmet`h1#title{Welcome}`;
+ */
+Object.defineProperty(HTMLElement.prototype, 'premmet', {
+	get() {
+		return (strings, ...values) => {
+			const element = emmet(strings, ...values);
+			this.prepend(element);
+			return element;
+		};
+	}
+});
+
+/**
  * Base class for creating custom HTML components
  * Extends HTMLElement and provides lifecycle methods
  * @class
