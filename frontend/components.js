@@ -1,4 +1,58 @@
-// ---------- Query Selector Utilities ----------
+/**
+ * Default tag function for constructing raw strings from template literals
+ * @param {TemplateStringsArray} strings - Template strings array
+ * @param  {...any} values - Values to interpolate into the template
+ * @returns {string} The final string
+ */
+function raw(strings, ...values) {
+	if (typeof strings === 'string') return strings;
+	return strings.reduce((result, str, i) => result + str + (i < values.length ? values[i] : ''), '');
+}
+
+/**
+ * Handle html strings and allow self closing custom component tags
+ * @param {TemplateStringsArray} strings - Template strings array
+ * @param  {...any} values - Values to interpolate into the template
+ * @returns {string} The final HTML string
+ */
+function html(strings, ...values) {
+	return raw(strings, ...values).replaceAll(/<(\w+-[\w-]+)[^>]*\/>/gm, (match, tag) => match.replace('/>', `></${tag}>`));
+}
+
+/**
+ * Emmet-like template string tag for generating elements with tag, id, classes, attributes, and content
+ * @param {TemplateStringsArray} strings - Template strings array
+ * @param  {...any} values - Values to interpolate into the template
+ * @returns {HTMLElement} The generated HTMLElement
+ * @example
+ * const element = emmet`div#myId.myClass[title="My Title"]{Hello World}`;
+ * document.body.appendChild(element);
+ */
+function emmet(strings, ...values) {
+	const raw_string = raw(strings, ...values);
+	const match = raw_string.match(/^([a-zA-Z0-9\-]+)?(?:#([a-zA-Z0-9\-_]+))?(?:\.([a-zA-Z0-9\-_\.]+))?(?:\[([^\]]+)\])?(?:\{([^}]*)\})?$/);
+
+	if (!match) throw new Error(`Invalid emmet string: ${raw_string}`);
+
+	const [, tag = 'div', id, classList, attrString, content] = match;
+	const element = document.createElement(tag);
+
+	if (id) element.id = id;
+	if (classList) element.className = classList.replace(/\./g, ' ');
+
+	if (attrString) {
+		const attrRegex = /([a-zA-Z0-9\-_]+)(?:="([^"]*)")?/g;
+		let attrMatch;
+		while ((attrMatch = attrRegex.exec(attrString)) !== null) {
+			const [, attrName, attrValue] = attrMatch;
+			element.setAttribute(attrName, attrValue || '');
+		}
+	}
+
+	if (content) element.textContent = content;
+
+	return element;
+}
 
 /**
  * Shorthand for document.querySelector - returns the first element that matches the CSS selector
@@ -69,27 +123,6 @@ Object.defineProperty(HTMLElement.prototype, '$$', {
 		return this.querySelectorAll.bind(this);
 	}
 });
-
-// ---------- Template String Tags ----------
-/**
- * Default tag function for constructing raw strings from template literals
- * @param {TemplateStringsArray} strings - Template strings array
- * @param  {...any} values - Values to interpolate into the template
- * @returns {string} The final string
- */
-function raw(strings, ...values) {
-	return strings.reduce((result, str, i) => result + str + (i < values.length ? values[i] : ''), '');
-}
-
-/**
- * Handle html strings and allow self closing custom component tags
- * @param {TemplateStringsArray} strings - Template strings array
- * @param  {...any} values - Values to interpolate into the template
- * @returns {string} The final HTML string
- */
-function html(strings, ...values) {
-	return raw(strings, ...values).replaceAll(/<(\w+-[\w-]+)[^>]*\/>/gm, (match, tag) => match.replace('/>', `></${tag}>`));
-}
 
 /**
  * Base class for creating custom HTML components
@@ -233,39 +266,4 @@ function register(ComponentClass) {
 	ComponentClass.defined = true;
 	console.log(`Defining <${tag}> component`);
 	customElements.define(tag, ComponentClass);
-}
-
-/**
- * Emmet-like template string tag for generating elements with tag, id, classes, attributes, and content
- * @param {TemplateStringsArray} strings - Template strings array
- * @param  {...any} values - Values to interpolate into the template
- * @returns {HTMLElement} The generated HTMLElement
- * @example
- * const element = emmet`div#myId.myClass[title="My Title"]{Hello World}`;
- * document.body.appendChild(element);
- */
-function emmet(strings, ...values) {
-	const raw_string = raw(strings, ...values);
-	const match = raw_string.match(/^([a-zA-Z0-9\-]+)?(?:#([a-zA-Z0-9\-_]+))?(?:\.([a-zA-Z0-9\-_\.]+))?(?:\[([^\]]+)\])?(?:\{([^}]*)\})?$/);
-
-	if (!match) throw new Error(`Invalid emmet string: ${raw_string}`);
-
-	const [, tag = 'div', id, classList, attrString, content] = match;
-	const element = document.createElement(tag);
-
-	if (id) element.id = id;
-	if (classList) element.className = classList.replace(/\./g, ' ');
-
-	if (attrString) {
-		const attrRegex = /([a-zA-Z0-9\-_]+)(?:="([^"]*)")?/g;
-		let attrMatch;
-		while ((attrMatch = attrRegex.exec(attrString)) !== null) {
-			const [, attrName, attrValue] = attrMatch;
-			element.setAttribute(attrName, attrValue || '');
-		}
-	}
-
-	if (content) element.textContent = content;
-
-	return element;
 }
