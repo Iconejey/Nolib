@@ -55,72 +55,82 @@ function emmet(strings, ...values) {
 }
 
 /**
- * Shorthand for document.querySelector - returns the first element that matches the CSS selector
- * @param {string} selector - CSS selector string to match elements
+ * Shorthand for document.querySelector - returns the first element that matches the CSS selector.
+ * Supports both function call syntax $('selector') and template tag syntax $`selector`.
+ * @param {TemplateStringsArray|string} strings - Template strings array or CSS selector string
+ * @param {...any} values - Values to interpolate into the template
  * @returns {Element|null} The first matching element or null if no match found
  * @example
- * // Select element by ID
+ * // Select element by ID (function call)
  * const header = $('#header');
  *
- * // Select element by class
- * const button = $('.submit-btn');
+ * // Select element by class (template tag)
+ * const button = $`.submit-btn`;
  *
- * // Select by complex selector
- * const input = $('form input[type="email"]');
+ * // Select by complex selector with template interpolation
+ * const type = 'email';
+ * const input = $`form input[type="${type}"]`;
  */
-function $(selector) {
-	return document.querySelector(selector);
+function $(strings, ...values) {
+	return document.querySelector(raw(strings, ...values));
 }
 
 /**
- * Shorthand for document.querySelectorAll - returns all elements that match the CSS selector
- * @param {string} selector - CSS selector string to match elements
+ * Shorthand for document.querySelectorAll - returns all elements that match the CSS selector.
+ * Supports both function call syntax $$('selector') and template tag syntax $$`selector`.
+ * @param {TemplateStringsArray|string} strings - Template strings array or CSS selector string
+ * @param {...any} values - Values to interpolate into the template
  * @returns {NodeList} A NodeList containing all matching elements
  * @example
- * // Select all elements with a class
+ * // Select all elements with a class (function call)
  * const buttons = $$('.btn');
  *
- * // Select all list items
- * const items = $$('li');
+ * // Select all list items (template tag)
+ * const items = $$`li`;
  *
- * // Convert to array and use array methods
- * const itemsArray = Array.from($$('.item'));
+ * // Convert to array with template interpolation
+ * const itemClass = 'item';
+ * const itemsArray = Array.from($$`.${itemClass}`);
  */
-function $$(selector) {
-	return document.querySelectorAll(selector);
+function $$(strings, ...values) {
+	return document.querySelectorAll(raw(strings, ...values));
 }
 
 /**
- * Extends HTMLElement prototype with $ property for scoped querySelector
- * Allows any HTMLElement to use the $ method to query within itself
+ * Extends HTMLElement prototype with $ property for scoped querySelector.
+ * Supports both function call syntax element.$('selector') and template tag syntax element.$`selector`.
  * @memberof HTMLElement.prototype
  * @type {function}
- * @param {string} selector - CSS selector string to match child elements
+ * @param {TemplateStringsArray|string} strings - Template strings array or CSS selector string
+ * @param {...any} values - Values to interpolate into the template
  * @returns {Element|null} The first matching child element or null
  * @example
  * const container = $('#container');
  * const childButton = container.$('.child-button');
+ * const item = container.$`.item-${id}`;
  */
 Object.defineProperty(HTMLElement.prototype, '$', {
 	get() {
-		return this.querySelector.bind(this);
+		return (strings, ...values) => this.querySelector(raw(strings, ...values));
 	}
 });
 
 /**
- * Extends HTMLElement prototype with $$ property for scoped querySelectorAll
- * Allows any HTMLElement to use the $$ method to query all matching children
+ * Extends HTMLElement prototype with $$ property for scoped querySelectorAll.
+ * Supports both function call syntax element.$$('selector') and template tag syntax element.$$`selector`.
  * @memberof HTMLElement.prototype
  * @type {function}
- * @param {string} selector - CSS selector string to match child elements
+ * @param {TemplateStringsArray|string} strings - Template strings array or CSS selector string
+ * @param {...any} values - Values to interpolate into the template
  * @returns {NodeList} A NodeList containing all matching child elements
  * @example
  * const form = $('#myForm');
  * const inputs = form.$$('input');
+ * const buttons = form.$$`.btn-${type}`;
  */
 Object.defineProperty(HTMLElement.prototype, '$$', {
 	get() {
-		return this.querySelectorAll.bind(this);
+		return (strings, ...values) => this.querySelectorAll(raw(strings, ...values));
 	}
 });
 
