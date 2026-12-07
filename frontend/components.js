@@ -289,8 +289,9 @@ class CustomComponent extends HTMLElement {
 			set: value => this.classList.toggle(class_name, value)
 		});
 
-		this[class_name] = default_present;
-		onChange(default_present);
+		const initial_present = default_present || this.classList.contains(class_name);
+		this[class_name] = initial_present;
+		onChange(initial_present);
 		this.watched_classes.push([class_name, onChange]);
 	}
 
