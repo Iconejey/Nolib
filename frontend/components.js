@@ -303,7 +303,7 @@ class CustomComponent extends HTMLElement {
 
 		const initial_present = default_present || this.classList.contains(class_name);
 		this[class_name] = initial_present;
-		onChange(initial_present);
+		onChange?.(initial_present);
 		this.watched_classes.push([class_name, onChange]);
 	}
 
