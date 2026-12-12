@@ -10,6 +10,18 @@ function raw(strings, ...values) {
 }
 
 /**
+ * Allows to write multi-line text with auto trimming and tabs removal.
+ * @param {TemplateStringsArray} strings - Template strings array
+ * @param  {...any} values - Values to interpolate into the template
+ * @returns {string} The clean text
+ */
+function ml(strings, ...values) {
+	return raw(strings, ...values)
+		.trim()
+		.replaceAll('\t', '');
+}
+
+/**
  * Handle html strings and allow self closing custom component tags
  * @param {TemplateStringsArray} strings - Template strings array
  * @param  {...any} values - Values to interpolate into the template
