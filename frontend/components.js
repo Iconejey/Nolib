@@ -214,7 +214,7 @@ class CustomComponent extends HTMLElement {
 		for (const [class_name, onChange] of this.watched_classes) {
 			const was_present = old_value?.includes(class_name);
 			const is_present = new_value?.includes(class_name);
-			if (was_present !== is_present) onChange(is_present);
+			if (was_present !== is_present) onChange?.(is_present);
 		}
 	}
 
