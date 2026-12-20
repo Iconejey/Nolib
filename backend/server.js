@@ -144,6 +144,12 @@ module.exports = class Server {
 			return scripts.map(script => html`<script src="./js/${script}.js" defer></script>`).join('\n');
 		});
 
+		// Process styles tag
+		content = content.replace(/<styles\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
+			const styles = srcs.split(',').map(s => s.trim());
+			return styles.map(style => html`<link rel="stylesheet" href="./css/${style}.css" />`).join('\n');
+		});
+
 		// Return compiled content
 		return content;
 	}
