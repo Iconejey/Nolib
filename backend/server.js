@@ -93,7 +93,6 @@ module.exports = class Server {
 
 			<!-- Common modules -->
 			<script type="module" src="nolib/utils.js"></script>
-			<script type="module" src="nolib/store.js"></script>
 			<script type="module" src="nolib/components.js"></script>
 		`;
 
@@ -132,14 +131,8 @@ module.exports = class Server {
 			`;
 		});
 
-		// Process common-components tag
-		content = content.replace(/<common-components\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
-			const components = srcs.split(',').map(s => s.trim());
-			return components.map(comp => html`<script src="common/components/${comp}.js" defer></script>`).join('\n');
-		});
-
-		// Process local-components tag
-		content = content.replace(/<local-components\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
+		// Process components tag
+		content = content.replace(/<components\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
 			const components = srcs.split(',').map(s => s.trim());
 			return components.map(comp => html`<script src="./components/${comp}.js" defer></script>`).join('\n');
 		});
