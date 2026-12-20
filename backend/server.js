@@ -138,6 +138,12 @@ module.exports = class Server {
 			return components.map(comp => html`<script src="./components/${comp}.js" defer></script>`).join('\n');
 		});
 
+		// Process scripts tag
+		content = content.replace(/<scripts\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
+			const scripts = srcs.split(',').map(s => s.trim());
+			return scripts.map(script => html`<script src="./js/${script}.js" defer></script>`).join('\n');
+		});
+
 		// Return compiled content
 		return content;
 	}
