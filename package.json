@@ -8,9 +8,15 @@
 		"./utils": "./frontend/utils.js",
 		"./store": "./frontend/store.js",
 		"./css": "./frontend/common.css",
+		"./backend/server": "./backend/server.js",
+		"./backend/*": "./backend/*",
 		"./package.json": "./package.json"
 	},
 	"files": [
-		"frontend"
-	]
+		"frontend",
+		"backend"
+	],
+	"dependencies": {
+		"express": "^5.3.0"
+	}
 }
