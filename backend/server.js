@@ -102,12 +102,12 @@ module.exports = class Server {
 
 		// Process icon tag
 		content = content.replace(/<icon>([^<]+)<\/icon>/g, (match, iconName) => {
-			return `<link rel="icon" href="https://icons.nosuite.fr/badge/${iconName.trim()}/none/ffffff/192/192" />`;
+			return html`<link rel="icon" href="https://icons.nosuite.fr/badge/${iconName.trim()}/none/ffffff/192/192" />`;
 		});
 
 		// Process title tag (convert to proper format)
 		content = content.replace(/<title>([^<]+)<\/title>/g, (match, title) => {
-			return `
+			return html`
 				<title>${title}</title>
 				<meta property="og:title" content="${title}" />
 				<meta name="twitter:title" content="${title}" />
@@ -117,7 +117,7 @@ module.exports = class Server {
 		// Process description tag
 		content = content.replace(/<description>([^<]+)<\/description>/g, (match, description) => {
 			const desc = description.trim();
-			return `
+			return html`
 				<meta name="description" content="${desc}" />
 				<meta property="og:description" content="${desc}" />
 				<meta name="twitter:description" content="${desc}" />
@@ -126,7 +126,7 @@ module.exports = class Server {
 
 		// Process image tag
 		content = content.replace(/<image>([^<]+)<\/image>/g, (match, imageUrl) => {
-			return `
+			return html`
 				<meta property="og:image" content="${imageUrl.trim()}" />
 				<meta name="twitter:image" content="${imageUrl.trim()}" />
 			`;
@@ -135,13 +135,13 @@ module.exports = class Server {
 		// Process common-components tag
 		content = content.replace(/<common-components\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
 			const components = srcs.split(',').map(s => s.trim());
-			return components.map(comp => `<script src="common/components/${comp}.js" defer></script>`).join('\n');
+			return components.map(comp => html`<script src="common/components/${comp}.js" defer></script>`).join('\n');
 		});
 
 		// Process local-components tag
 		content = content.replace(/<local-components\s+srcs="([^"]+)"\s*\/>/g, (match, srcs) => {
 			const components = srcs.split(',').map(s => s.trim());
-			return components.map(comp => `<script src="./components/${comp}.js" defer></script>`).join('\n');
+			return components.map(comp => html`<script src="./components/${comp}.js" defer></script>`).join('\n');
 		});
 
 		// Return compiled content
