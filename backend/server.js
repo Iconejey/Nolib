@@ -61,7 +61,7 @@ module.exports = class Server {
 			let content = fs.readFileSync(filePath, 'utf-8');
 
 			// COMPILATION LOGIC HERE //
-			content = Server.compileHTML(content);
+			content = Server.compileHTML(content, { dirname: this.dirname });
 
 			// Send compiled HTML
 			res.setHeader('Content-Type', 'text/html');
@@ -72,19 +72,33 @@ module.exports = class Server {
 	/**
 	 * Compile HTML with custom tags
 	 * @param {string} content - Raw HTML content
+	 * @param {string|object} [options] - Options object or root directory path
+	 * @param {string} [options.dirname] - Root directory path
+	 * @param {string} [options.manifestPath] - Path to manifest.json file
+	 * @param {boolean} [options.manifestExists] - Force manifest existence flag
 	 * @returns {string} - Compiled HTML content
 	 */
-	static compileHTML(content) {
+	static compileHTML(content, options = {}) {
 		// Set default language attribute
 		content = content.replace(/<html([^>]*)>/, '<html lang="en"$1>');
+
+		// Check if manifest.json exists
+		const dirname = typeof options === 'string' ? options : options?.dirname;
+		let manifestExists = options?.manifestExists;
+		if (manifestExists === undefined) {
+			const manifestPath = options?.manifestPath || (dirname ? path.join(dirname, 'public', 'manifest.json') : path.join(process.cwd(), 'public', 'manifest.json'));
+			manifestExists = fs.existsSync(manifestPath);
+		}
+
+		const manifestBlock = manifestExists
+			? html` <!-- Web App Manifest -->
+					<link rel="manifest" href="/manifest.json" />`
+			: '';
 
 		// Global tags to inject at the beginning of head
 		const globalTags = html`
 			<meta charset="UTF-8" />
-			<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-			<!-- Web App Manifest -->
-			<link rel="manifest" href="/manifest.json" />
+			<meta name="viewport" content="width=device-width, initial-scale=1.0" />${manifestBlock}
 
 			<!-- Fonts -->
 			<link rel="preconnect" href="https://fonts.googleapis.com" />
