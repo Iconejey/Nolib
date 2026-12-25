@@ -219,7 +219,13 @@ class CustomComponent extends HTMLElement {
 		this.property_listeners = new Map();
 
 		let last_accessed_prop = null;
+		let capturing_first_arg = false;
 		let pending_bind_callback = null;
+
+		const normalize_callback = cb => {
+			if ('innerHTML' in cb) return val => (cb.innerHTML = val);
+			return cb;
+		};
 
 		// Create getters for each selector in class static selectors attribute
 		for (const prop in this.constructor.selectors || {}) {
@@ -243,35 +249,42 @@ class CustomComponent extends HTMLElement {
 		return new Proxy(this, {
 			get: (target, prop, receiver) => {
 				if (prop === 'bind') {
+					capturing_first_arg = true;
 					last_accessed_prop = null;
 					return (prop_val_or_initial, callback) => {
-						const prop_name = last_accessed_prop;
+						capturing_first_arg = false;
+						const cb = normalize_callback(callback);
+
+						let prop_name = last_accessed_prop;
 						last_accessed_prop = null;
+
+						if (prop_name && target[prop_name] === callback) prop_name = null;
 
 						if (prop_name) {
 							if (!this.property_listeners.has(prop_name)) {
 								this.property_listeners.set(prop_name, []);
 							}
-							this.property_listeners.get(prop_name).push(callback);
-							callback?.(target[prop_name]);
+							this.property_listeners.get(prop_name).push(cb);
+							cb?.(target[prop_name]);
 							return target[prop_name];
 						} else if (prop_val_or_initial in target) {
 							const name = prop_val_or_initial;
 							if (!this.property_listeners.has(name)) {
 								this.property_listeners.set(name, []);
 							}
-							this.property_listeners.get(name).push(callback);
-							callback?.(target[name]);
+							this.property_listeners.get(name).push(cb);
+							cb?.(target[name]);
 							return target[name];
 						} else {
-							pending_bind_callback = callback;
+							pending_bind_callback = cb;
 							return prop_val_or_initial;
 						}
 					};
 				}
 
-				if (prop !== 'property_listeners' && prop !== 'global_listeners' && prop !== 'socket_listeners') {
+				if (capturing_first_arg) {
 					last_accessed_prop = prop;
+					capturing_first_arg = false;
 				}
 
 				return Reflect.get(target, prop, receiver);
@@ -298,9 +311,9 @@ class CustomComponent extends HTMLElement {
 	}
 
 	/**
-	 * Binds a callback function to a property change
+	 * Binds a callback function or DOM element innerHTML to a property change
 	 * @param {any} prop_val_or_initial - Initial value, property value, or property name string
-	 * @param {function} callback - Callback function called when property changes
+	 * @param {function|HTMLElement} callback - Callback function or DOM element target
 	 */
 	bind(prop_val_or_initial, callback) {}
 

@@ -30,9 +30,9 @@ class ActionButton extends CustomComponent {
 register(ActionButton);
 ```
 
-### 2. State & Getters / Setters
+### 2. Reactive Property Binding (`this.bind`)
 
-Use custom getters and setters for reactive properties and state management.
+Automatically detect property changes and apply callbacks using `this.bind`. This allows defining state variables, setting initial values, and attaching reactive callbacks (or DOM element targets) in a single readable line while maintaining full IDE Intellisense autocomplete.
 
 ```js
 class CounterWidget extends CustomComponent {
@@ -41,22 +41,17 @@ class CounterWidget extends CustomComponent {
 		$count_label: 'span.count-val'
 	};
 
-	#count = 0;
-
-	get count() {
-		return this.#count;
-	}
-
-	set count(value) {
-		this.#count = value;
-		if (this.$count_label) this.$count_label.textContent = value;
-	}
-
 	connectedCallback() {
 		this.innerHTML = html`
 			<button class="add-btn">+1</button>
 			<span class="count-val">0</span>
 		`;
+
+		// Pass a DOM element directly to automatically update its innerHTML:
+		this.count = this.bind(0, this.$count_label);
+
+		// Or pass a custom callback function:
+		// this.count = this.bind(0, val => this.$count_label.innerHTML = val);
 
 		this.$add_button.onclick = () => {
 			this.count++;
@@ -102,7 +97,7 @@ register(TodoList);
 
 ### 4. Global Event Listeners & Class Manipulation
 
-Attach window event listeners using `globalListener`, which automatically unbinds when the component disconnects. Use standard getters/setters or `classList` toggles for class management.
+Attach window event listeners using `globalListener`, which automatically unbinds when the component disconnects. Combine with `this.bind` for active state toggles.
 
 ```js
 class ModalDialog extends CustomComponent {
@@ -110,19 +105,13 @@ class ModalDialog extends CustomComponent {
 		$close_button: 'button.close-btn'
 	};
 
-	get active() {
-		return this.classList.contains('active');
-	}
-
-	set active(is_active) {
-		this.classList.toggle('active', is_active);
-	}
-
 	connectedCallback() {
 		this.innerHTML = html`
 			<h2>Modal Title</h2>
 			<button class="close-btn">Close</button>
 		`;
+
+		this.active = this.bind(false, val => this.classList.toggle('active', val));
 
 		this.$close_button.onclick = () => {
 			this.active = false;
