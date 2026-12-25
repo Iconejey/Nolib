@@ -16,6 +16,9 @@ module.exports = class Server {
 		// Serve json request bodies
 		this.app.use(express.json());
 
+		// Serve nolib frontend static files
+		this.app.use('/nolib', express.static(path.join(__dirname, '..', 'frontend')));
+
 		callback?.(this);
 
 		// Serve static files from the 'public' directory
@@ -107,8 +110,9 @@ module.exports = class Server {
 			<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
 
 			<!-- Common modules -->
-			<script type="module" src="nolib/utils.js"></script>
-			<script type="module" src="nolib/components.js"></script>
+			<link rel="stylesheet" href="/nolib/globals.css" />
+			<script type="module" src="/nolib/utils.js"></script>
+			<script type="module" src="/nolib/components.js"></script>
 		`;
 
 		// Inject global tags after <head>
