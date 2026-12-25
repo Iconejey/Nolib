@@ -1,3 +1,5 @@
+import { getSocket } from './socket.js';
+
 /**
  * Default tag function for constructing raw strings from template literals
  * @param {TemplateStringsArray} strings - Template strings array
@@ -210,6 +212,9 @@ class CustomComponent extends HTMLElement {
 		// Global event listeners
 		this.global_listeners = [];
 
+		// Socket event listeners
+		this.socket_listeners = [];
+
 		// Create getters for each selector in class static selectors attribute
 		for (const prop in this.constructor.selectors || {}) {
 			const selector = this.constructor.selectors[prop];
@@ -230,6 +235,30 @@ class CustomComponent extends HTMLElement {
 		}
 	}
 
+	get socket() {
+		return getSocket();
+	}
+
+	/**
+	 * Adds a socket event listener auto-removed on disconnect event
+	 * @param {string} event_name - Socket event name
+	 * @param {function} callback - Callback function
+	 */
+	socketListener(event_name, callback) {
+		const bound_callback = callback.bind(this);
+		this.socket?.on(event_name, bound_callback);
+		this.socket_listeners.push([event_name, bound_callback]);
+	}
+
+	/**
+	 * Emits a socket event using the client socket
+	 * @param {string} event_name - Socket event name
+	 * @param {...any} args - Event arguments
+	 */
+	emit(event_name, ...args) {
+		this.socket?.emit(event_name, ...args);
+	}
+
 	/**
 	 * Adds an event listener on window and removes it on diconnect event
 	 * @param {string} event_name - Event name
@@ -243,6 +272,10 @@ class CustomComponent extends HTMLElement {
 	disconnectedCallback() {
 		for (const [event_name, callback] of this.global_listeners) {
 			window.removeEventListener(event_name, callback);
+		}
+
+		for (const [event_name, callback] of this.socket_listeners) {
+			this.socket?.off(event_name, callback);
 		}
 	}
 }

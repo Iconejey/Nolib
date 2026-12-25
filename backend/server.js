@@ -1,6 +1,8 @@
 const express = require('express');
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
+const { Server: SocketIOServer } = require('socket.io');
 const html = String.raw;
 
 module.exports = class Server {
@@ -12,6 +14,12 @@ module.exports = class Server {
 		this.app = express();
 		this.port = port;
 		this.dirname = dirname;
+
+		// Create HTTP server and Socket.io instance
+		this.server = http.createServer(this.app);
+		this.io = new SocketIOServer(this.server, {
+			cors: { origin: '*' }
+		});
 
 		// Serve json request bodies
 		this.app.use(express.json());
@@ -25,7 +33,7 @@ module.exports = class Server {
 		this.app.use(express.static(`${dirname}/public`));
 
 		// Start the server
-		this.app.listen(this.port, () => console.log(`Running on port ${this.port}`));
+		this.server.listen(this.port, () => console.log(`Running on port ${this.port}`));
 	}
 
 	/**
@@ -39,6 +47,14 @@ module.exports = class Server {
 			console.log(`[${new Date().toLocaleString('fr-FR')}] ${req.url}`);
 			next();
 		});
+	}
+
+	/**
+	 * Socket connection listener helper
+	 * @param {(socket: import('socket.io').Socket, io: import('socket.io').Server) => void} callback
+	 */
+	useSockets(callback) {
+		this.io.on('connection', socket => callback?.(socket, this.io));
 	}
 
 	/**
@@ -86,9 +102,9 @@ module.exports = class Server {
 		content = content.replace(/<html([^>]*)>/, '<html lang="en"$1>');
 
 		// Check if manifest.json exists
-		const dirname = typeof options === 'string' ? options : options?.dirname;
+		const dirname = options?.dirname || options;
 		let manifestExists = options?.manifestExists;
-		if (manifestExists === undefined) {
+		if (!manifestExists) {
 			const manifestPath = options?.manifestPath || (dirname ? path.join(dirname, 'public', 'manifest.json') : path.join(process.cwd(), 'public', 'manifest.json'));
 			manifestExists = fs.existsSync(manifestPath);
 		}
@@ -110,8 +126,10 @@ module.exports = class Server {
 			<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
 
 			<!-- Common modules -->
+			<script src="/socket.io/socket.io.js"></script>
 			<link rel="stylesheet" href="/nolib/globals.css" />
 			<script type="module" src="/nolib/utils.js"></script>
+			<script type="module" src="/nolib/socket.js"></script>
 			<script type="module" src="/nolib/components.js"></script>
 		`;
 

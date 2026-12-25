@@ -136,3 +136,60 @@ class ModalDialog extends CustomComponent {
 
 register(ModalDialog);
 ```
+
+### 5. Real-Time Socket.io Integration & Rooms
+
+Use `useSockets` on the server and `socketListener` on frontend `CustomComponent` instances. Listeners are automatically unbound when the component disconnects.
+
+```js
+// Backend (server.js)
+const Server = require('nolib/backend/server');
+
+const server = new Server(3000, __dirname, app => {
+	app.useHTML();
+});
+
+server.useSockets((socket, io) => {
+	socket.on('join_room', room_name => {
+		socket.join(room_name);
+		io.to(room_name).emit('user_joined', { socket_id: socket.id });
+	});
+
+	socket.on('send_message', ({ room_name, message }) => {
+		io.to(room_name).emit('new_message', { socket_id: socket.id, message });
+	});
+});
+
+// Frontend (ChatRoom.js)
+class ChatRoom extends CustomComponent {
+	static selectors = {
+		$messages: 'ul.messages',
+		$input: 'input.msg-input',
+		$button: 'button.send-btn'
+	};
+
+	connectedCallback() {
+		this.innerHTML = html`
+			<ul class="messages"></ul>
+			<input class="msg-input" type="text" />
+			<button class="send-btn">Send</button>
+		`;
+
+		this.room_name = 'lobby';
+		this.emit('join_room', this.room_name);
+
+		this.socketListener('new_message', data => {
+			this.$messages.emmet`li{${data.socket_id}: ${data.message}}`;
+		});
+
+		this.$button.onclick = () => {
+			const message = this.$input.value.trim();
+			if (!message) return;
+			this.emit('send_message', { room_name: this.room_name, message });
+			this.$input.value = '';
+		};
+	}
+}
+
+register(ChatRoom);
+```
