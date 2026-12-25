@@ -9,6 +9,7 @@
 		"./socket": "./frontend/socket.js",
 		"./store": "./frontend/store.js",
 		"./css": "./frontend/common.css",
+		"./common.css": "./frontend/common.css",
 		"./backend/server": "./backend/server.js",
 		"./backend/*": "./backend/*",
 		"./package.json": "./package.json"

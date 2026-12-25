@@ -218,14 +218,8 @@ class CustomComponent extends HTMLElement {
 		// Reactive property listeners map
 		this.property_listeners = new Map();
 
-		let last_accessed_prop = null;
-		let capturing_first_arg = false;
-		let pending_bind_callback = null;
-
-		const normalize_callback = cb => {
-			if ('innerHTML' in cb) return val => (cb.innerHTML = val);
-			return cb;
-		};
+		// Pending binds queue
+		this._pending_binds = [];
 
 		// Create getters for each selector in class static selectors attribute
 		for (const prop in this.constructor.selectors || {}) {
@@ -234,80 +228,19 @@ class CustomComponent extends HTMLElement {
 			// Multiple elements
 			if (prop.startsWith('$$')) {
 				Object.defineProperty(this, prop, {
-					get: () => this.$$(selector)
+					get: () => this.$$(selector),
+					configurable: true
 				});
 			}
 
 			// Single element
 			else {
 				Object.defineProperty(this, prop, {
-					get: () => this.$(selector)
+					get: () => this.$(selector),
+					configurable: true
 				});
 			}
 		}
-
-		return new Proxy(this, {
-			get: (target, prop, receiver) => {
-				if (prop === 'bind') {
-					capturing_first_arg = true;
-					last_accessed_prop = null;
-					return (prop_val_or_initial, callback) => {
-						capturing_first_arg = false;
-						const cb = normalize_callback(callback);
-
-						let prop_name = last_accessed_prop;
-						last_accessed_prop = null;
-
-						if (prop_name && target[prop_name] === callback) prop_name = null;
-
-						if (prop_name) {
-							if (!this.property_listeners.has(prop_name)) {
-								this.property_listeners.set(prop_name, []);
-							}
-							this.property_listeners.get(prop_name).push(cb);
-							cb?.(target[prop_name]);
-							return target[prop_name];
-						} else if (prop_val_or_initial in target) {
-							const name = prop_val_or_initial;
-							if (!this.property_listeners.has(name)) {
-								this.property_listeners.set(name, []);
-							}
-							this.property_listeners.get(name).push(cb);
-							cb?.(target[name]);
-							return target[name];
-						} else {
-							pending_bind_callback = cb;
-							return prop_val_or_initial;
-						}
-					};
-				}
-
-				if (capturing_first_arg) {
-					last_accessed_prop = prop;
-					capturing_first_arg = false;
-				}
-
-				return Reflect.get(target, prop, receiver);
-			},
-			set: (target, prop, val, receiver) => {
-				const old_val = target[prop];
-				const result = Reflect.set(target, prop, val, receiver);
-
-				if (pending_bind_callback) {
-					const cb = pending_bind_callback;
-					pending_bind_callback = null;
-					if (!this.property_listeners.has(prop)) {
-						this.property_listeners.set(prop, []);
-					}
-					this.property_listeners.get(prop).push(cb);
-					cb?.(val);
-				} else if (old_val !== val) {
-					this.property_listeners.get(prop)?.forEach(cb => cb?.(val, old_val));
-				}
-
-				return result;
-			}
-		});
 	}
 
 	/**
@@ -315,7 +248,57 @@ class CustomComponent extends HTMLElement {
 	 * @param {any} prop_val_or_initial - Initial value, property value, or property name string
 	 * @param {function|HTMLElement} callback - Callback function or DOM element target
 	 */
-	bind(prop_val_or_initial, callback) {}
+	bind(prop_val_or_initial, callback) {
+		const normalize_callback = cb => {
+			if (cb && typeof cb === 'object' && 'innerHTML' in cb) {
+				return val => (cb.innerHTML = val ?? '');
+			}
+			return cb;
+		};
+
+		const cb = normalize_callback(callback);
+		cb?.(prop_val_or_initial);
+
+		this._pending_binds.push(cb);
+
+		return prop_val_or_initial;
+	}
+
+	_flushPendingBinds() {
+		if (!this._pending_binds || this._pending_binds.length === 0) return;
+
+		const own_props = Object.keys(this).filter(p => !p.startsWith('_') && !['global_listeners', 'socket_listeners', 'property_listeners'].includes(p));
+
+		for (const prop of own_props) {
+			if (!this.property_listeners.has(prop) && this._pending_binds.length > 0) {
+				const cb = this._pending_binds.shift();
+				this.makeReactive(prop, cb);
+			}
+		}
+	}
+
+	makeReactive(prop, cb) {
+		let value = this[prop];
+		if (!this.property_listeners.has(prop)) {
+			this.property_listeners.set(prop, []);
+		}
+		if (cb) this.property_listeners.get(prop).push(cb);
+
+		const listeners = this.property_listeners.get(prop);
+
+		Object.defineProperty(this, prop, {
+			get() {
+				return value;
+			},
+			set(new_val) {
+				const old_val = value;
+				value = new_val;
+				listeners.forEach(fn => fn?.(new_val, old_val));
+			},
+			configurable: true,
+			enumerable: true
+		});
+	}
 
 	get socket() {
 		return getSocket();
@@ -367,6 +350,25 @@ function register(ComponentClass) {
 	const tag = ComponentClass.tag;
 	if (!tag) throw new Error('Missing custom component tag');
 	ComponentClass.defined = true;
+
+	const orig_connected = ComponentClass.prototype.connectedCallback;
+	ComponentClass.prototype.connectedCallback = function () {
+		const res = orig_connected?.apply(this, arguments);
+		this._flushPendingBinds();
+		return res;
+	};
+
 	console.log(`Defining <${tag}> component`);
 	customElements.define(tag, ComponentClass);
 }
+
+Object.assign(window, {
+	CustomComponent,
+	register,
+	html,
+	raw,
+	ml,
+	emmet,
+	$,
+	$$
+});

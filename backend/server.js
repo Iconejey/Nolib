@@ -127,7 +127,7 @@ module.exports = class Server {
 
 			<!-- Common modules -->
 			<script src="/socket.io/socket.io.js"></script>
-			<link rel="stylesheet" href="/nolib/globals.css" />
+			<link rel="stylesheet" href="/nolib/common.css" />
 			<script type="module" src="/nolib/utils.js"></script>
 			<script type="module" src="/nolib/socket.js"></script>
 			<script type="module" src="/nolib/components.js"></script>
@@ -138,7 +138,7 @@ module.exports = class Server {
 
 		// Process icon tag
 		content = content.replace(/<icon>([^<]+)<\/icon>/g, (match, iconName) => {
-			return html`<link rel="icon" href="https://icons.nosuite.fr/badge/${iconName.trim()}/none/ffffff/192/192" />`;
+			return html`<link rel="icon" href="https://icons.ngwy.fr/badge/${iconName.trim()}/none/ffffff/192/192" />`;
 		});
 
 		// Process title tag (convert to proper format)
