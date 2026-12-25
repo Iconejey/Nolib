@@ -204,25 +204,8 @@ class CustomComponent extends HTMLElement {
 			.toLowerCase();
 	}
 
-	static get observedAttributes() {
-		return ['class'];
-	}
-
-	attributeChangedCallback(name, old_value, new_value) {
-		if (name !== 'class') return;
-
-		for (const [class_name, onChange] of this.watched_classes) {
-			const was_present = old_value?.includes(class_name);
-			const is_present = new_value?.includes(class_name);
-			if (was_present !== is_present) onChange?.(is_present);
-		}
-	}
-
 	constructor() {
 		super();
-
-		// Watched classes
-		this.watched_classes = [];
 
 		// Global event listeners
 		this.global_listeners = [];
@@ -245,66 +228,6 @@ class CustomComponent extends HTMLElement {
 				});
 			}
 		}
-	}
-
-	/**
-	 * Defines a reactive state with default value
-	 * @param {string} state_name - Name of the state
-	 * @param {any} default_value - Default value for the state
-	 */
-	setState(state_name, default_value, onChange = null) {
-		// If onchange is an element, bind to its textContent
-		if (onChange instanceof HTMLElement) {
-			const $element = onChange;
-			onChange = value => {
-				$element.textContent = value;
-			};
-		}
-
-		let state_value;
-
-		// Define getter and setter
-		Object.defineProperty(this, state_name, {
-			get: () => state_value,
-			set: value => {
-				state_value = value;
-				onChange?.(value);
-			}
-		});
-
-		// If default value is "attr()", "attr(num)" or "attr(bool)", get html attribute value and remove it
-		if (default_value.startsWith?.('attr(')) {
-			const type = default_value;
-			const raw_val = this.getAttribute(state_name);
-			this.removeAttribute(state_name);
-
-			if (raw_val === null) {
-				default_value = type === 'attr(bool)' ? false : null;
-			} else {
-				if (type === 'attr(num)') default_value = Number(raw_val);
-				else if (type === 'attr(bool)') default_value = raw_val !== 'false';
-				else default_value = raw_val;
-			}
-		}
-
-		this[state_name] = default_value;
-	}
-
-	/**
-	 * Defines a custom class with default presence
-	 * @param {string} class_name - Name of the class
-	 * @param {boolean} default_present - Whether the class is present by default
-	 */
-	setClass(class_name, default_present, onChange = null) {
-		Object.defineProperty(this, class_name, {
-			get: () => this.classList.contains(class_name),
-			set: value => this.classList.toggle(class_name, value)
-		});
-
-		const initial_present = default_present || this.classList.contains(class_name);
-		this[class_name] = initial_present;
-		onChange?.(initial_present);
-		this.watched_classes.push([class_name, onChange]);
 	}
 
 	/**

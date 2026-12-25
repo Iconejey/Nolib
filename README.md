@@ -30,9 +30,9 @@ class ActionButton extends CustomComponent {
 register(ActionButton);
 ```
 
-### 2. Reactive State & HTML Attribute Binding
+### 2. State & Getters / Setters
 
-Use `setState` to define reactive state properties. Use `'attr()'`, `'attr(num)'`, or `'attr(bool)'` to initialize state values from HTML attributes, and pass an `HTMLElement` directly as the `onChange` parameter for automatic text content binding.
+Use custom getters and setters for reactive properties and state management.
 
 ```js
 class CounterWidget extends CustomComponent {
@@ -41,14 +41,22 @@ class CounterWidget extends CustomComponent {
 		$count_label: 'span.count-val'
 	};
 
+	#count = 0;
+
+	get count() {
+		return this.#count;
+	}
+
+	set count(value) {
+		this.#count = value;
+		if (this.$count_label) this.$count_label.textContent = value;
+	}
+
 	connectedCallback() {
 		this.innerHTML = html`
 			<button class="add-btn">+1</button>
-			<span class="count-val"></span>
+			<span class="count-val">0</span>
 		`;
-
-		this.setState('count', 'attr(num)', this.$count_label);
-		if (this.count === null) this.count = 0;
 
 		this.$add_button.onclick = () => {
 			this.count++;
@@ -92,9 +100,9 @@ class TodoList extends CustomComponent {
 register(TodoList);
 ```
 
-### 4. Class Toggles & Global Event Listeners
+### 4. Global Event Listeners & Class Manipulation
 
-Bind boolean class states with `setClass` and attach window event listeners using `globalListener`, which automatically unbinds when the component disconnects.
+Attach window event listeners using `globalListener`, which automatically unbinds when the component disconnects. Use standard getters/setters or `classList` toggles for class management.
 
 ```js
 class ModalDialog extends CustomComponent {
@@ -102,15 +110,19 @@ class ModalDialog extends CustomComponent {
 		$close_button: 'button.close-btn'
 	};
 
+	get active() {
+		return this.classList.contains('active');
+	}
+
+	set active(is_active) {
+		this.classList.toggle('active', is_active);
+	}
+
 	connectedCallback() {
 		this.innerHTML = html`
 			<h2>Modal Title</h2>
 			<button class="close-btn">Close</button>
 		`;
-
-		this.setClass('active', false, is_active => {
-			console.log(`Modal active state: ${is_active}`);
-		});
 
 		this.$close_button.onclick = () => {
 			this.active = false;
