@@ -215,6 +215,12 @@ class CustomComponent extends HTMLElement {
 		// Socket event listeners
 		this.socket_listeners = [];
 
+		// Reactive property listeners map
+		this.property_listeners = new Map();
+
+		let last_accessed_prop = null;
+		let pending_bind_callback = null;
+
 		// Create getters for each selector in class static selectors attribute
 		for (const prop in this.constructor.selectors || {}) {
 			const selector = this.constructor.selectors[prop];
@@ -233,7 +239,70 @@ class CustomComponent extends HTMLElement {
 				});
 			}
 		}
+
+		return new Proxy(this, {
+			get: (target, prop, receiver) => {
+				if (prop === 'bind') {
+					last_accessed_prop = null;
+					return (prop_val_or_initial, callback) => {
+						const prop_name = last_accessed_prop;
+						last_accessed_prop = null;
+
+						if (prop_name) {
+							if (!this.property_listeners.has(prop_name)) {
+								this.property_listeners.set(prop_name, []);
+							}
+							this.property_listeners.get(prop_name).push(callback);
+							callback?.(target[prop_name]);
+							return target[prop_name];
+						} else if (prop_val_or_initial in target) {
+							const name = prop_val_or_initial;
+							if (!this.property_listeners.has(name)) {
+								this.property_listeners.set(name, []);
+							}
+							this.property_listeners.get(name).push(callback);
+							callback?.(target[name]);
+							return target[name];
+						} else {
+							pending_bind_callback = callback;
+							return prop_val_or_initial;
+						}
+					};
+				}
+
+				if (prop !== 'property_listeners' && prop !== 'global_listeners' && prop !== 'socket_listeners') {
+					last_accessed_prop = prop;
+				}
+
+				return Reflect.get(target, prop, receiver);
+			},
+			set: (target, prop, val, receiver) => {
+				const old_val = target[prop];
+				const result = Reflect.set(target, prop, val, receiver);
+
+				if (pending_bind_callback) {
+					const cb = pending_bind_callback;
+					pending_bind_callback = null;
+					if (!this.property_listeners.has(prop)) {
+						this.property_listeners.set(prop, []);
+					}
+					this.property_listeners.get(prop).push(cb);
+					cb?.(val);
+				} else if (old_val !== val) {
+					this.property_listeners.get(prop)?.forEach(cb => cb?.(val, old_val));
+				}
+
+				return result;
+			}
+		});
 	}
+
+	/**
+	 * Binds a callback function to a property change
+	 * @param {any} prop_val_or_initial - Initial value, property value, or property name string
+	 * @param {function} callback - Callback function called when property changes
+	 */
+	bind(prop_val_or_initial, callback) {}
 
 	get socket() {
 		return getSocket();
